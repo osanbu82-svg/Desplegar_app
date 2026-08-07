@@ -1,94 +1,155 @@
-<script>
-    function log(msg, type = 'info') {
-        const container = document.getElementById('logs');
-        const p = document.createElement('p');
-        if(type === 'success') p.className = 'text-emerald-400 font-semibold';
-        else if(type === 'error') p.className = 'text-rose-400 font-semibold';
-        else p.className = 'text-slate-300';
-        p.innerText = `> ${msg}`;
-        container.appendChild(p);
-        container.scrollTop = container.scrollHeight;
-    }
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desplegar App 24/7</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
 
-    async function iniciarDespliegue() {
-        const repoUrl = document.getElementById('repoUrl').value.trim();
-        const apiKey = document.getElementById('apiKey').value.trim();
-        const ownerId = document.getElementById('ownerId').value.trim();
-        const btn = document.getElementById('btnDeploy');
-        const statusBadge = document.getElementById('statusBadge');
-        const resultBox = document.getElementById('resultBox');
+    <div class="w-full max-w-md bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-2xl">
+        <div class="flex items-center space-x-3 mb-6">
+            <div class="bg-emerald-500/20 text-emerald-400 p-3 rounded-xl border border-emerald-500/30">
+                🚀
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-white">Desplegar App 24/7</h1>
+                <p class="text-xs text-slate-400">Publicador automático en Render Cloud</p>
+            </div>
+        </div>
 
-        if (!repoUrl || !apiKey || !ownerId) {
-            alert('Por favor completa todos los campos.');
-            return;
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">🐙 Repositorio de GitHub</label>
+                <input type="text" id="repoUrl" placeholder="https://github.com/usuario/mi-repo" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">🔑 API Key de Render</label>
+                <input type="password" id="apiKey" placeholder="rnd_..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 uppercase mb-1">🪪 Owner / Workspace ID</label>
+                <input type="text" id="ownerId" placeholder="tea-..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <button onclick="iniciarDespliegue()" id="btnDeploy" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center space-x-2">
+                <span>🚀</span>
+                <span>Desplegar Aplicación</span>
+            </button>
+        </div>
+
+        <div class="mt-6 bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono text-slate-400">&gt;_ Consola en vivo</span>
+                <span id="statusBadge" class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">LISTO</span>
+            </div>
+            <div id="logs" class="font-mono text-xs space-y-1 max-h-36 overflow-y-auto text-slate-300">
+                <p class="text-slate-500">&gt; Esperando datos para iniciar...</p>
+            </div>
+        </div>
+
+        <div id="resultBox" class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl hidden">
+            <p class="text-xs text-emerald-400 font-semibold mb-1">¡Aplicación lista en vivo!</p>
+            <a id="btnLink" href="#" target="_blank" class="text-xs text-emerald-300 underline break-all" id="appUrl"></a>
+        </div>
+    </div>
+
+    <script>
+        function log(msg, type = 'info') {
+            const container = document.getElementById('logs');
+            const p = document.createElement('p');
+            if(type === 'success') p.className = 'text-emerald-400 font-semibold';
+            else if(type === 'error') p.className = 'text-rose-400 font-semibold';
+            else p.className = 'text-slate-300';
+            p.innerText = `> ${msg}`;
+            container.appendChild(p);
+            container.scrollTop = container.scrollHeight;
         }
 
-        btn.disabled = true;
-        btn.classList.add('opacity-50');
-        statusBadge.innerText = 'PROCESANDO...';
-        statusBadge.className = 'text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded';
-        resultBox.classList.add('hidden');
-        
-        document.getElementById('logs').innerHTML = '';
-        log('Iniciando proceso de análisis del repositorio...');
+        async function iniciarDespliegue() {
+            const repoUrl = document.getElementById('repoUrl').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const ownerId = document.getElementById('ownerId').value.trim();
+            const btn = document.getElementById('btnDeploy');
+            const statusBadge = document.getElementById('statusBadge');
+            const resultBox = document.getElementById('resultBox');
 
-        try {
-            const repoParts = repoUrl.replace('https://github.com/', '').split('/');
-            const siteName = (repoParts[1] || 'app-' + Date.now()).toLowerCase().replace(/[^a-z0-9-]/g, '-');
-
-            log(`Detectado proyecto: ${siteName}`);
-            log('Enviando solicitud mediante Proxy seguro a Render...');
-
-            const payload = {
-                type: "static_site",
-                name: siteName,
-                ownerId: ownerId,
-                repo: repoUrl.replace(/\.git$/, ''),
-                autoDeploy: "yes",
-                serviceDetails: {
-                    env: "static",
-                    buildCommand: "npm run build || echo 'No build step'",
-                    publishDir: "dist"
-                }
-            };
-
-            // Usamos corsproxy.io para evitar el bloqueo de CORS del navegador
-            const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent('https://api.render.com/v1/services');
-
-            const res = await fetch(proxyUrl, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.message || 'Error en Render API: ' + JSON.stringify(data));
+            if (!repoUrl || !apiKey || !ownerId) {
+                alert('Por favor completa todos los campos.');
+                return;
             }
 
-            const finalUrl = data.service?.serviceDetails?.url || `https://${siteName}.onrender.com`;
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            statusBadge.innerText = 'PROCESANDO...';
+            statusBadge.className = 'text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded';
+            resultBox.classList.add('hidden');
             
-            log('¡Servicio desplegado con éxito!', 'success');
-            log(`URL asignada: ${finalUrl}`, 'success');
+            document.getElementById('logs').innerHTML = '';
+            log('Iniciando proceso de análisis del repositorio...');
 
-            document.getElementById('appUrl').innerText = finalUrl;
-            document.getElementById('btnLink').href = finalUrl;
-            resultBox.classList.remove('hidden');
+            try {
+                const repoParts = repoUrl.replace('https://github.com/', '').split('/');
+                const siteName = (repoParts[1] || 'app-' + Date.now()).toLowerCase().replace(/[^a-z0-9-]/g, '-');
 
-            statusBadge.innerText = 'EXITOSO';
-            statusBadge.className = 'text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded';
+                log(`Detectado proyecto: ${siteName}`);
+                log('Enviando solicitud a Render Cloud...');
 
-        } catch (err) {
-            log(`Error: ${err.message}`, 'error');
-            statusBadge.innerText = 'ERROR';
-            statusBadge.className = 'text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded';
-        } finally {
-            btn.disabled = false;
-            btn.classList.remove('opacity-50');
+                const payload = {
+                    type: "static_site",
+                    name: siteName,
+                    ownerId: ownerId,
+                    repo: repoUrl.replace(/\.git$/, ''),
+                    autoDeploy: "yes",
+                    serviceDetails: {
+                        env: "static",
+                        buildCommand: "npm run build || echo 'No build step'",
+                        publishDir: "dist"
+                    }
+                };
+
+                const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent('https://api.render.com/v1/services');
+
+                const res = await fetch(proxyUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.message || 'Error en la respuesta de Render');
+                }
+
+                const finalUrl = data.service?.serviceDetails?.url || `https://${siteName}.onrender.com`;
+                
+                log('¡Servicio desplegado con éxito!', 'success');
+                log(`URL asignada: ${finalUrl}`, 'success');
+
+                const btnLink = document.getElementById('btnLink');
+                btnLink.innerText = finalUrl;
+                btnLink.href = finalUrl;
+                resultBox.classList.remove('hidden');
+
+                statusBadge.innerText = 'EXITOSO';
+                statusBadge.className = 'text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded';
+
+            } catch (err) {
+                log(`Error: ${err.message}`, 'error');
+                statusBadge.innerText = 'ERROR';
+                statusBadge.className = 'text-[10px] bg-rose-400/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded';
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+            }
         }
-    }
-</script> 
+    </script>
+</body>
+</html>
