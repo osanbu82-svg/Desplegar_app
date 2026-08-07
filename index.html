@@ -105,7 +105,12 @@
             log('Iniciando proceso de análisis del repositorio...');
 
             try {
-                const cleanRepo = repoUrlInput.replace(/\.git$/, '');
+                // LIMPIEZA AUTOMÁTICA DE URL
+                let cleanRepo = repoUrlInput.split('/tree/')[0].replace(/\.git$/, '');
+                if (cleanRepo.endsWith('/')) {
+                    cleanRepo = cleanRepo.slice(0, -1);
+                }
+
                 const repoParts = cleanRepo.replace('https://github.com/', '').split('/');
                 
                 if (repoParts.length < 2) {
@@ -120,7 +125,6 @@
                 log(`Proyecto detectado: ${siteName}`);
                 log('Conectando con Render Cloud...');
 
-                // Payload estricto para Sitios Estáticos en Render
                 const payload = {
                     type: "static_site",
                     name: siteName,
