@@ -105,24 +105,27 @@
             log('Iniciando proceso de análisis del repositorio...');
 
             try {
-                // LIMPIEZA AUTOMÁTICA DE URL
+                // LIMPIEZA Y GENERACIÓN DE NOMBRE ÚNICO
                 let cleanRepo = repoUrlInput.split('/tree/')[0].replace(/\.git$/, '');
                 if (cleanRepo.endsWith('/')) {
                     cleanRepo = cleanRepo.slice(0, -1);
                 }
 
                 const repoParts = cleanRepo.replace('https://github.com/', '').split('/');
-                
                 if (repoParts.length < 2) {
                     throw new Error('La URL del repositorio no es válida.');
                 }
 
-                const siteName = (repoParts[1] || 'app-' + Date.now())
+                // Agrega 4 números aleatorios al final del nombre para evitar "already in use"
+                const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+                const baseName = (repoParts[1] || 'app')
                     .toLowerCase()
                     .replace(/[^a-z0-9-]/g, '-')
-                    .substring(0, 30);
+                    .substring(0, 20);
+                
+                const siteName = `${baseName}-${randomSuffix}`;
 
-                log(`Proyecto detectado: ${siteName}`);
+                log(`Nombre generado (único): ${siteName}`);
                 log('Conectando con Render Cloud...');
 
                 const payload = {
@@ -132,8 +135,8 @@
                     repo: cleanRepo,
                     autoDeploy: "yes",
                     serviceDetails: {
-                        buildCommand: "npm run build || echo 'Sin compilación necesaria'",
-                        publishDir: "./"
+                        buildCommand: "",
+                        publishDir: ""
                     }
                 };
 
@@ -157,7 +160,7 @@
                 const finalUrl = data.service?.serviceDetails?.url || `https://${siteName}.onrender.com`;
                 
                 log('¡Servicio registrado y en construcción!', 'success');
-                log(`URL en vivo asignada: ${finalUrl}`, 'success');
+                log(`URL asignada: ${finalUrl}`, 'success');
 
                 const btnLink = document.getElementById('btnLink');
                 btnLink.innerText = finalUrl;
